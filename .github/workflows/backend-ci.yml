@@ -68,6 +68,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
+      security-events: write
       contents: read
     defaults:
       run:
@@ -97,6 +98,20 @@ jobs:
             echo 'enforce-tests has no effect here - there is nothing to run.'
             echo 'Add DevOpsGen test-scaffolding, or add tests of your own, to enable this stage.'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Lint Dockerfile (backend/Dockerfile)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: backend/Dockerfile
+          format: sarif
+          output-file: hadolint-results.sarif
+          no-fail: true
+        continue-on-error: true
+      - name: Upload Hadolint SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: hadolint-results.sarif
+        continue-on-error: true
 
       - name: Upload JUnit test results
         if: always()
